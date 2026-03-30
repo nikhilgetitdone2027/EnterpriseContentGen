@@ -8,10 +8,13 @@ const reviewOutputSchema = z.object({
     feedback: z.string().describe("Detailed feedback if it fails, or empty if it passes. Explain exactly what is wrong according to brand/compliance rules."),
 });
 
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const reviewerNode = async (state) => {
     const { enterpriseId, topic, platform, draft, tone, audience } = state;
     
     console.log(`--- REVIEWER LOGIC RUNNING ---`);
+    await delay(2000);
 
     let brandContext = '';
     let complianceContext = '';
@@ -28,7 +31,8 @@ export const reviewerNode = async (state) => {
 
     const llm = new ChatGoogleGenerativeAI({
         model: 'gemini-2.5-flash',
-        temperature: 0.1, // Low temp for more deterministic checking
+        temperature: 0.1,
+        maxRetries: 1,
         apiKey: process.env.GEMINI_API_KEY
     });
 
@@ -83,7 +87,7 @@ export const reviewRouter = (state) => {
     console.log(`--- ROUTING: Approved=${isApproved}, Iterations=${iterations} ---`);
 
     if (isApproved) {
-        return 'end'; // Draft passed, exit the agent loop
+        return 'end';
     }
     
     if (iterations >= 3) {
@@ -91,5 +95,5 @@ export const reviewRouter = (state) => {
         return 'end';
     }
 
-    return 'drafter'; // Send back to drafter
+    return 'drafter';
 };

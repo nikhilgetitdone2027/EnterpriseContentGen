@@ -2,13 +2,14 @@ import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { PromptTemplate } from '@langchain/core/prompts';
 import { StringOutputParser } from '@langchain/core/output_parsers';
 
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const researcherNode = async (state) => {
   const { topic, audience, platform, iterations } = state;
   
   console.log('--- RESEARCHER LOGIC RUNNING ---');
+  await delay(2000);
 
-  // If we are iterating (looping back from failed review), we don't necessarily need to re-research,
-  // but let's assume we maintain existing research for simplicity, or we can expand it.
   if (iterations > 0 && state.researchContext) {
       console.log('Using existing research from previous iteration.');
       return { ...state };
@@ -17,6 +18,7 @@ export const researcherNode = async (state) => {
   const llm = new ChatGoogleGenerativeAI({
       model: 'gemini-2.5-flash',
       temperature: 0.7,
+      maxRetries: 1,
       apiKey: process.env.GEMINI_API_KEY
   });
 

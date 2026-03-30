@@ -27,8 +27,6 @@ const createTables = () => {
       )
     `;
     dbInstance.run(draftsTable);
-    
-    // Additional tables for feedback embeddings could be added here
 };
 
 export const initialize = () => {

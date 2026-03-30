@@ -3,16 +3,18 @@ import { PromptTemplate } from '@langchain/core/prompts';
 import { StringOutputParser } from '@langchain/core/output_parsers';
 import { queryPinecone } from '../services/pinecone.service.js';
 
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
 export const drafterNode = async (state) => {
     const { enterpriseId, topic, platform, tone, audience, researchContext, reviewFeedback, iterations } = state;
     
     console.log(`--- DRAFTER LOGIC RUNNING (Iteration: ${iterations}) ---`);
+    await delay(2000);
     
     let brandContext = '';
     let complianceContext = '';
 
     try {
-        // Retrieve brand guidelines and compliance rules
         const brandDocs = await queryPinecone(topic, enterpriseId, 'guidelines', 3);
         brandContext = brandDocs.map(d => d.pageContent).join('\n---\n');
 
@@ -25,6 +27,7 @@ export const drafterNode = async (state) => {
     const llm = new ChatGoogleGenerativeAI({
         model: 'gemini-2.5-flash',
         temperature: 0.8,
+        maxRetries: 1,
         apiKey: process.env.GEMINI_API_KEY
     });
 
@@ -73,7 +76,6 @@ export const drafterNode = async (state) => {
         feedbackSection
     });
     
-    // Increment iterations
     const newIterations = iterations + 1;
 
     return { draft, iterations: newIterations };
